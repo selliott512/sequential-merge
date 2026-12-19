@@ -1,0 +1,25 @@
+# Named-capture examples for `sequential-merge inspect-file` and `merge-file`.
+
+[profiles.oids]
+pattern = '''
+(?mx)
+^(?<group>(?:[0-9]+\.)+)(?<number>[0-9]+)
+[\x20\t]+--[\x20\t]+(?<name>[A-Za-z0-9_-]+)[\x20\t]*(?:\r?\n|\z)
+'''
+
+[profiles.messages]
+pattern = '''
+(?mx)
+(?: ^[\x20\t]*\r?\n | ^[\x20\t]*\#[^\r\n]*\r?\n )*
+^(?<name>[A-Z][A-Z0-9_]*?)_(?<number>[0-9]+)=
+(?:[^\r\n]*\\\r?\n)*
+(?:[^\r\n]*[^\\\r\n])?(?:\r?\n|\z)
+'''
+
+[profiles.xml_oids]
+pattern = '''
+(?mx)
+(?:^\#[^\r\n]*\r?\n)*
+<oid>\s*(?<group>(?:[0-9]+\.)+)(?<number>[0-9]+)\s*</oid>
+\s*<id>(?<name>[^<]+)</id>(?:\r?\n|\z)
+'''

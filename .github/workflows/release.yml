@@ -1,0 +1,210 @@
+name: Release
+
+# Kept on standby locally; only a pushed version tag starts a GitHub release.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+env:
+  # Pin the compiler independently of the runner's preinstalled Rust version.
+  RUSTUP_TOOLCHAIN: '1.99.0'
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build and test ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            runner: ubuntu-latest
+            rustflags: '-C target-feature=+crt-static -C target-cpu=x86-64'
+            deployment_target: ''
+          - target: aarch64-unknown-linux-musl
+            runner: ubuntu-24.04-arm
+            rustflags: '-C target-feature=+crt-static'
+            deployment_target: ''
+          - target: x86_64-apple-darwin
+            runner: macos-15-intel
+            rustflags: '-C target-cpu=x86-64'
+            deployment_target: '10.12'
+          - target: aarch64-apple-darwin
+            runner: macos-latest
+            rustflags: ''
+            deployment_target: '11.0'
+          - target: x86_64-pc-windows-msvc
+            runner: windows-latest
+            rustflags: '-C target-feature=+crt-static -C target-cpu=x86-64'
+            deployment_target: ''
+          - target: aarch64-pc-windows-msvc
+            runner: windows-11-arm
+            rustflags: '-C target-feature=+crt-static'
+            deployment_target: ''
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+      RELEASE_TAG: ${{ github.ref_name }}
+      RUSTFLAGS: ${{ matrix.rustflags }}
+      MACOSX_DEPLOYMENT_TARGET: ${{ matrix.deployment_target }}
+      # Native musl-tools provides the correct linker on each Linux architecture.
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
+      CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
+    steps:
+      - name: Keep Git checkout bytes consistent across platforms
+        run: git config --global core.autocrlf false
+
+      - name: Check out the tagged source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned Rust toolchain
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt --component clippy --target "$TARGET"
+          rustc --version
+          git --version
+
+      - name: Require a matching version tag
+        run: |
+          python - <<'PY'
+          import os, tomllib
+          with open('Cargo.toml', 'rb') as source:
+              version = tomllib.load(source)['package']['version']
+          if os.environ['RELEASE_TAG'] != f'v{version}':
+              raise SystemExit('Release tag must equal v plus the Cargo.toml package version')
+          PY
+
+      - name: Install the Linux static linker
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes musl-tools
+
+      - name: Check formatting and lint the release target
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --release --target "$TARGET" --all-targets -- -D warnings
+
+      - name: Build and test the release target
+        run: |
+          cargo build --locked --release --target "$TARGET"
+          cargo test --locked --release --target "$TARGET"
+
+      - name: Verify Linux static linkage
+        if: runner.os == 'Linux'
+        run: |
+          binary="target/$TARGET/release/sequential-merge"
+          headers=$(readelf --program-headers "$binary")
+          dynamic=$(readelf --dynamic "$binary")
+          if grep -q INTERP <<< "$headers" || grep -q NEEDED <<< "$dynamic"; then
+            echo 'Linux download unexpectedly requires a dynamic loader or shared libraries.' >&2
+            exit 1
+          fi
+
+      - name: Package the release ZIP
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import shutil
+          from tempfile import TemporaryDirectory
+
+          target = os.environ['TARGET']
+          tag = os.environ['RELEASE_TAG']
+          name = f'sequential-merge-{tag}-{target}'
+          build = Path('target') / target / 'release'
+          executables = [
+              path for path in build.iterdir()
+              if path.is_file() and path.name in ('sequential-merge', 'sequential-merge.exe')
+          ]
+          if len(executables) != 1:
+              raise SystemExit(f'Expected one sequential-merge executable in {build}')
+
+          dist = Path('dist')
+          dist.mkdir(exist_ok=True)
+          with TemporaryDirectory(prefix='sequential-merge-package-') as stage:
+              package = Path(stage) / name
+              package.mkdir()
+              shutil.copy2(executables[0], package)
+              for filename in ('README.md', 'Cargo.lock', 'LICENSE'):
+                  shutil.copy2(filename, package)
+              for directory in ('docs', 'examples'):
+                  shutil.copytree(directory, package / directory)
+              archive = shutil.make_archive(str(dist / name), 'zip', stage, name)
+          print(f'Packaged {archive}')
+          PY
+
+      - name: Attest the downloadable archive
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/*
+          create-storage-record: false
+
+      - name: Save the attested archive for publication
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: release-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish the immutable release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      attestations: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ github.ref_name }}
+    steps:
+      - name: Collect all successful builds
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+
+      - name: Verify archive provenance before publishing
+        shell: bash
+        run: |
+          for archive in dist/*; do
+            gh attestation verify "$archive" -R "$GH_REPO" \
+              --deny-self-hosted-runners --source-ref "refs/tags/$RELEASE_TAG" \
+              --source-digest "$GITHUB_SHA" \
+              --signer-workflow "$GH_REPO/.github/workflows/release.yml"
+          done
+
+      # Enable release immutability in Settings > General > Releases beforehand.
+      # No administration API check: the normal workflow token cannot read that setting.
+      - name: Create a draft with all downloads attached
+        shell: bash
+        run: |
+          gh release create "$RELEASE_TAG" dist/* --draft --verify-tag \
+            --title "sequential-merge $RELEASE_TAG" \
+            --notes 'Each ZIP includes the executable, README, Cargo.lock, LICENSE, docs, and examples. See README Security for attestation verification.'
+
+      - name: Publish and verify release identity
+        shell: bash
+        run: |
+          gh release edit "$RELEASE_TAG" --draft=false
+          gh release verify "$RELEASE_TAG"
+          for archive in dist/*; do
+            gh release verify-asset "$RELEASE_TAG" "$archive"
+          done

@@ -1,0 +1,7 @@
+MULTI_LINE_MESSAGE_10=This is a multi-line message \
+ Heres another line in it.
+NPE_ERROR_11=It creashed with NPE.
+
+# A comment
+COMMENT_MSG_12=This message is preceded by a blank line and a comment. \
+ This continuation travels with the local record.

@@ -1,0 +1,9 @@
+# Group 1 of OIDs with prefix 11.22.33.44.1
+
+11.22.33.44.1.10  -- some-oid
+11.22.33.44.1.11  -- another-oid
+
+# Group 2 of OIDs with prefix 11.22.33.44.2
+
+11.22.33.44.2.10  -- my-oid
+11.22.33.44.2.11  -- some-other-name

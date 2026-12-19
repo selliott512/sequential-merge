@@ -1,0 +1,14 @@
+# Group 1 of OIDs with prefix 11.22.33.44.1
+
+11.22.33.44.1.10  -- some-oid
+11.22.33.44.1.11  -- another-oid
+11.22.33.44.1.12  -- stable-oid
+11.22.33.44.1.13  -- another-stable-oid
+11.22.33.44.1.14  -- local-oid
+
+# Group 2 of OIDs with prefix 11.22.33.44.2
+
+11.22.33.44.2.10  -- my-oid
+11.22.33.44.2.11  -- some-other-name
+11.22.33.44.2.12  -- stable-other-oid
+11.22.33.44.2.13  -- local-other-oid

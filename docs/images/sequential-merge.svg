@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
+     role="img" aria-labelledby="title description">
+  <title id="title">Sequential record merge</title>
+  <desc id="description">Stable adds records 4, 5, and 6. Local takes those
+    records and renumbers its own additions from 4, 5, and 6 to 7, 8, and 9.</desc>
+  <defs>
+    <rect id="panel" width="212" height="506" fill="#fff" stroke="#000000" stroke-width="4"/>
+    <rect id="record" width="154" height="42" stroke="#000000" stroke-width="3"/>
+    <path id="plus" d="M-9 0H9 M0-9V9" fill="none" stroke="#008a2e" stroke-width="4"/>
+    <path id="strike" d="M41 21H64" fill="none" stroke="#536174" stroke-width="2.5"/>
+  </defs>
+
+  <rect width="640" height="640" fill="#e9eaf9"/>
+  <use href="#panel" x="24" y="92"/>
+  <use href="#panel" x="404" y="92"/>
+
+  <g fill="#000000" font-family="system-ui, 'Segoe UI', Arial, sans-serif"
+     font-weight="700" text-anchor="middle">
+    <g font-size="43">
+      <text x="130" y="68">Stable</text>
+      <text x="510" y="68">Local</text>
+    </g>
+
+    <text x="320" y="286" font-size="23">
+      <tspan x="320">New Stable</tspan>
+      <tspan x="320" dy="28">Records</tspan>
+    </text>
+    <path d="M250 340H368V327L390 347L368 367V354H250Z"/>
+
+    <g font-size="30">
+      <g transform="translate(64 110)">
+        <use href="#record" fill="#f9d9c5"/>
+        <text x="77" y="32">1</text>
+      </g>
+      <g transform="translate(64 164)">
+        <use href="#record" fill="#e8ddf7"/>
+        <text x="77" y="32">2</text>
+      </g>
+      <g transform="translate(64 218)">
+        <use href="#record" fill="#d8f1df"/>
+        <text x="77" y="32">3</text>
+      </g>
+      <g transform="translate(64 272)">
+        <use href="#record" fill="#faf0c5"/>
+        <text x="77" y="32">4</text>
+        <use href="#plus" x="-20" y="21"/>
+      </g>
+      <g transform="translate(64 326)">
+        <use href="#record" fill="#d9ebfa"/>
+        <text x="77" y="32">5</text>
+        <use href="#plus" x="-20" y="21"/>
+      </g>
+      <g transform="translate(64 380)">
+        <use href="#record" fill="#f9d9c5"/>
+        <text x="77" y="32">6</text>
+        <use href="#plus" x="-20" y="21"/>
+      </g>
+
+      <g transform="translate(444 110)">
+        <use href="#record" fill="#f9d9c5"/>
+        <text x="77" y="32">1</text>
+      </g>
+      <g transform="translate(444 164)">
+        <use href="#record" fill="#e8ddf7"/>
+        <text x="77" y="32">2</text>
+      </g>
+      <g transform="translate(444 218)">
+        <use href="#record" fill="#d8f1df"/>
+        <text x="77" y="32">3</text>
+      </g>
+      <g transform="translate(444 272)">
+        <use href="#record" fill="#faf0c5"/>
+        <text x="77" y="32">4</text>
+      </g>
+      <g transform="translate(444 326)">
+        <use href="#record" fill="#d9ebfa"/>
+        <text x="77" y="32">5</text>
+      </g>
+      <g transform="translate(444 380)">
+        <use href="#record" fill="#f9d9c5"/>
+        <text x="77" y="32">6</text>
+      </g>
+      <g transform="translate(444 434)">
+        <use href="#record" fill="#d8f1df"/>
+        <text x="52" y="32" fill="#536174">4</text>
+        <use href="#strike"/>
+        <text x="102" y="32">7</text>
+        <use href="#plus" x="-20" y="21"/>
+      </g>
+      <g transform="translate(444 488)">
+        <use href="#record" fill="#e8ddf7"/>
+        <text x="52" y="32" fill="#536174">5</text>
+        <use href="#strike"/>
+        <text x="102" y="32">8</text>
+        <use href="#plus" x="-20" y="21"/>
+      </g>
+      <g transform="translate(444 542)">
+        <use href="#record" fill="#d9ebfa"/>
+        <text x="52" y="32" fill="#536174">6</text>
+        <use href="#strike"/>
+        <text x="102" y="32">9</text>
+        <use href="#plus" x="-20" y="21"/>
+      </g>
+    </g>
+  </g>
+</svg>

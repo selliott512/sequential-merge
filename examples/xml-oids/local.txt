@@ -1,0 +1,9 @@
+<oid>
+  1.2.3.4.10
+</oid>
+<id>base-oid</id>
+# Local OID
+<oid>
+  1.2.3.4.11
+</oid>
+<id>local-oid</id>
