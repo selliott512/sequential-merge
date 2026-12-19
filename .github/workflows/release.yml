@@ -200,11 +200,14 @@ jobs:
             --title "sequential-merge $RELEASE_TAG" \
             --notes 'Each ZIP includes the executable, README, Cargo.lock, LICENSE, docs, and examples. See README Security for attestation verification.'
 
-      - name: Publish and verify release identity
+      - name: Publish the draft release
+        run: gh release edit "$RELEASE_TAG" --draft=false
+
+      - name: Verify the release identity and assets
         shell: bash
         run: |
-          gh release edit "$RELEASE_TAG" --draft=false
-          gh release verify "$RELEASE_TAG"
+          # GitHub's release attestation can take time to become available after publication.
+          timeout 5m bash -c 'until gh release verify "$RELEASE_TAG"; do sleep 10; done'
           for archive in dist/*; do
             gh release verify-asset "$RELEASE_TAG" "$archive"
           done
